@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Filter, RefreshCw } from "lucide-react";
+import { User } from "@supabase/supabase-js";
 
+import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { listDocuments } from "@/lib/api/documents";
 import { DocumentCategory, DocumentRecord } from "@/lib/types";
 import { DocumentsGrid } from "@/components/dashboard/documents-grid";
 import { cn } from "@/lib/utils";
-
-const USER_ID = "demo-user";
+import { useUploadDialog } from "@/components/dashboard/upload-context";
+import { PrimaryButton } from "@/components/ui/primary-button";
 
 const categories: Array<{ label: string; value: DocumentCategory | "all" }> = [
   { label: "All", value: "all" },
@@ -21,10 +23,27 @@ const categories: Array<{ label: string; value: DocumentCategory | "all" }> = [
 ];
 
 export function DocumentsDirectory() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setUser(session?.user ?? null);
+      setLoading(false);
+    };
+
+    getSession();
+  }, []);
+
   const { data: documents = [], isFetching, refetch } = useQuery({
-    queryKey: ["documents"],
-    queryFn: () => listDocuments(USER_ID)
+    queryKey: ["documents", user?.id],
+    queryFn: () => listDocuments(user?.id || ""),
+    enabled: !!user
   });
+  const { openUploadDialog } = useUploadDialog();
 
   const [selectedCategory, setSelectedCategory] = useState<
     DocumentCategory | "all"
@@ -42,6 +61,22 @@ export function DocumentsDirectory() {
     });
   }, [documents, selectedCategory, statusFilter]);
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-slate-500">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-slate-500">Please sign in to view documents.</div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <header className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-8 shadow-lg lg:flex-row lg:items-center lg:justify-between">
@@ -53,13 +88,19 @@ export function DocumentsDirectory() {
             Search, filter, and review the metadata extracted from your uploads.
           </p>
         </div>
-        <button
-          onClick={() => refetch()}
-          className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-brand-200 hover:text-brand-700"
-        >
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <PrimaryButton type="button" onClick={openUploadDialog}>
+            New upload
+          </PrimaryButton>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-brand-200 hover:text-brand-700"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </button>
+        </div>
       </header>
 
       <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

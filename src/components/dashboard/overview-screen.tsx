@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo, useEffect, useState } from "react";
+import { User } from "@supabase/supabase-js";
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,6 +11,7 @@ import {
   Clock
 } from "lucide-react";
 
+import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { listDocuments } from "@/lib/api/documents";
 import { listReminders } from "@/lib/api/reminders";
 import { DocumentRecord } from "@/lib/types";
@@ -18,17 +20,48 @@ import { DocumentsGrid } from "@/components/dashboard/documents-grid";
 import { ReminderCard } from "@/components/dashboard/reminder-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 
-const USER_ID = "demo-user";
-
 export function OverviewScreen() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setUser(session?.user ?? null);
+      setLoading(false);
+    };
+
+    getSession();
+  }, []);
+  
+  // Get user profile data
+  const { data: profile } = useQuery({
+    queryKey: ["profile", user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const supabase = createSupabaseBrowserClient();
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+      return data;
+    },
+    enabled: !!user
+  });
+
   const { data: documents = [] } = useQuery({
-    queryKey: ["documents"],
-    queryFn: () => listDocuments(USER_ID)
+    queryKey: ["documents", user?.id],
+    queryFn: () => listDocuments(user?.id || ""),
+    enabled: !!user
   });
 
   const { data: reminders = [] } = useQuery({
-    queryKey: ["reminders"],
-    queryFn: () => listReminders(USER_ID)
+    queryKey: ["reminders", user?.id],
+    queryFn: () => listReminders(user?.id || ""),
+    enabled: !!user
   });
 
   const stats = useMemo(() => computeStats(documents), [documents]);
@@ -41,12 +74,34 @@ export function OverviewScreen() {
     )
     .slice(0, 3);
 
+  // Get the user's display name
+  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
+  const greeting = `Morning, ${displayName}. Ready for a quick compliance check?`;
+
+  // Show loading state while user is being fetched
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-slate-500">Loading...</div>
+      </div>
+    );
+  }
+
+  // Redirect to login if no user
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-slate-500">Please sign in to access the dashboard.</div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <section className="grid gap-6 md:grid-cols-[1.2fr,1fr]">
         <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 p-10 text-white shadow-xl">
           <h1 className="text-3xl font-semibold">
-            Morning, Dr. Carter. Ready for a quick compliance check?
+            {greeting}
           </h1>
           <p className="mt-3 text-sm text-brand-100">
             Upload new credential documents, monitor expirations, and let

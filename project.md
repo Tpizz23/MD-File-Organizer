@@ -5,6 +5,7 @@
 - Next.js + TypeScript scaffold with TailwindCSS, Radix, and shadcn-style components is in place.
 - Marketing landing, Supabase-ready auth UI, and dashboard (overview/documents/reminders/settings) implemented with mock data providers.
 - Drag-and-drop document uploader simulates OCR, schedules reminders, and updates in-app notifications.
+- Global upload dialog (Radix) opens from the dashboard header/sidebar so credential submissions surface immediately with validation feedback.
 - RAG chatbot modal wired with React Query and placeholder responses ready for OpenAI integration.
 - Notifications, reminders, and Playwright smoke test established; Supabase + OCR services pending real credentials.
 

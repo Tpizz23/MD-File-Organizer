@@ -11,42 +11,73 @@ import { Input } from "@/components/ui/input";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { toast } from "sonner";
 
-const loginSchema = z.object({
+const authSchema = z.object({
   email: z.string().email("Enter a valid email"),
-  password: z.string().min(6, "Password must be at least 6 characters")
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  fullName: z.string().min(2, "Full name must be at least 2 characters").optional()
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+type AuthFormValues = z.infer<typeof authSchema>;
 
 export function LoginForm() {
   const supabase = useSupabaseClient();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
 
   const {
     register,
     handleSubmit,
     formState: { errors }
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+  } = useForm<AuthFormValues>({
+    resolver: zodResolver(authSchema),
     defaultValues: {
       email: "",
-      password: ""
+      password: "",
+      fullName: ""
     }
   });
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const onSubmit = async (values: AuthFormValues) => {
     setIsSubmitting(true);
-    const { error } = await supabase.auth.signInWithPassword(values);
+    
+    if (isSignUp) {
+      // Handle sign up
+      const { error } = await supabase.auth.signUp({
+        email: values.email,
+        password: values.password,
+        options: {
+          data: {
+            full_name: values.fullName
+          }
+        }
+      });
 
-    if (error) {
-      toast.error(error.message);
-      setIsSubmitting(false);
-      return;
+      if (error) {
+        toast.error(error.message);
+        setIsSubmitting(false);
+        return;
+      }
+
+      toast.success("Account created! Please check your email to verify your account.");
+    } else {
+      // Handle sign in
+      const { error } = await supabase.auth.signInWithPassword({
+        email: values.email,
+        password: values.password
+      });
+
+      if (error) {
+        toast.error(error.message);
+        setIsSubmitting(false);
+        return;
+      }
+
+      toast.success("Welcome back! Redirecting to your dashboard.");
+      router.push("/dashboard");
     }
-
-    toast.success("Welcome back! Redirecting to your dashboard.");
-    router.push("/dashboard");
+    
+    setIsSubmitting(false);
   };
 
   return (
@@ -55,11 +86,31 @@ export function LoginForm() {
       className="space-y-6 rounded-3xl bg-white p-8 shadow-lg"
     >
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Sign in</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">
+          {isSignUp ? "Create account" : "Sign in"}
+        </h1>
         <p className="mt-2 text-sm text-slate-500">
-          Access your DocuPulse workspace and pick up where you left off.
+          {isSignUp 
+            ? "Join DocuPulse and start organizing your documents with AI assistance."
+            : "Access your DocuPulse workspace and pick up where you left off."
+          }
         </p>
       </div>
+
+      {isSignUp && (
+        <label className="block">
+          <span className="text-sm font-medium text-slate-700">Full Name</span>
+          <Input
+            type="text"
+            placeholder="John Doe"
+            autoComplete="name"
+            {...register("fullName")}
+          />
+          {errors.fullName ? (
+            <p className="mt-1 text-xs text-red-500">{errors.fullName.message}</p>
+          ) : null}
+        </label>
+      )}
 
       <label className="block">
         <span className="text-sm font-medium text-slate-700">Email</span>
@@ -94,12 +145,24 @@ export function LoginForm() {
         className="w-full"
         disabled={isSubmitting}
       >
-        {isSubmitting ? "Signing in…" : "Sign in"}
+        {isSubmitting 
+          ? (isSignUp ? "Creating account…" : "Signing in…") 
+          : (isSignUp ? "Create account" : "Sign in")
+        }
       </PrimaryButton>
 
-      <p className="text-center text-xs text-slate-500">
-        Need an account? Contact your administrator to receive an invite.
-      </p>
+      <div className="text-center">
+        <button
+          type="button"
+          onClick={() => setIsSignUp(!isSignUp)}
+          className="text-sm text-blue-600 hover:text-blue-500"
+        >
+          {isSignUp 
+            ? "Already have an account? Sign in" 
+            : "Need an account? Sign up"
+          }
+        </button>
+      </div>
     </form>
   );
 }

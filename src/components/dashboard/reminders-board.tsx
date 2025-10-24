@@ -1,23 +1,40 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, Mail, Smartphone } from "lucide-react";
+import { User } from "@supabase/supabase-js";
 
+import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { listDocuments } from "@/lib/api/documents";
 import { listReminders } from "@/lib/api/reminders";
 import { ReminderCard } from "@/components/dashboard/reminder-card";
 
-const USER_ID = "demo-user";
-
 export function RemindersBoard() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setUser(session?.user ?? null);
+      setLoading(false);
+    };
+
+    getSession();
+  }, []);
+
   const { data: reminders = [] } = useQuery({
-    queryKey: ["reminders"],
-    queryFn: () => listReminders(USER_ID)
+    queryKey: ["reminders", user?.id],
+    queryFn: () => listReminders(user?.id || ""),
+    enabled: !!user
   });
   const { data: documents = [] } = useQuery({
-    queryKey: ["documents"],
-    queryFn: () => listDocuments(USER_ID)
+    queryKey: ["documents", user?.id],
+    queryFn: () => listDocuments(user?.id || ""),
+    enabled: !!user
   });
 
   const grouped = useMemo(() => {
@@ -27,6 +44,22 @@ export function RemindersBoard() {
     const sent = reminders.filter((reminder) => reminder.status === "sent");
     return { upcoming, sent };
   }, [reminders]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-slate-500">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-slate-500">Please sign in to view reminders.</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

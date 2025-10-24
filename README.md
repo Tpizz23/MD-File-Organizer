@@ -38,6 +38,7 @@ tests/
 
 - **Document upload & OCR simulation**
   - Drag-and-drop uploader with dropzone, animated progress, and toast feedback.
+  - Global “New upload” dialog reachable from the dashboard header/sidebar with file-type validation and a browse-files fallback.
   - Fake OCR pipeline seeds mock metadata while Supabase integration is provisioned.
   - React Query invalidates document/reminder caches on completion.
 - **Dashboard experience**

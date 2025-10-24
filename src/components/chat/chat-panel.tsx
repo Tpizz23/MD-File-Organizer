@@ -77,7 +77,7 @@ export function ChatPanel() {
             placeholder="Ask about licenses, expirations, or document history…"
             className="border-none focus-visible:ring-0"
           />
-          <PrimaryButton type="submit" disabled={mutation.isLoading}>
+          <PrimaryButton type="submit" disabled={mutation.isPending}>
             <Send className="mr-2 h-3.5 w-3.5" />
             Send
           </PrimaryButton>

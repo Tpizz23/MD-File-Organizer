@@ -1,4 +1,4 @@
-import { addDays, formatISO } from "date-fns";
+import { formatISO } from "date-fns";
 import { v4 as uuid } from "uuid";
 
 import { mockReminders } from "@/lib/mock-data";
@@ -43,7 +43,9 @@ export async function scheduleDefaultReminder(
 ) {
   if (!expiresOn) return null;
 
-  const reminderDate = formatISO(addDays(new Date(expiresOn), -60));
+  const reminderDate = formatISO(
+    new Date(new Date(expiresOn).getTime() - 1000 * 60 * 60 * 24 * 60)
+  );
   return createReminder(userId, {
     documentId,
     remindOn: reminderDate

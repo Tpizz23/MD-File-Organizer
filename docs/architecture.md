@@ -10,7 +10,7 @@
 
 ## Data flow
 
-1. **Uploads** – `DocumentUploader` (React Dropzone) simulates OCR -> calls `uploadDocument` -> schedules reminders + notifications -> invalidates React Query caches.
+1. **Uploads** – `UploadDialogProvider` controls the global Radix dialog; `DocumentUploader` (React Dropzone) simulates OCR -> calls `uploadDocument` -> schedules reminders + notifications -> invalidates React Query caches.
 2. **Dashboard** – `OverviewScreen` consumes `listDocuments`/`listReminders` queries, computes stats, and renders cards.
 3. **Reminders** – Board reuses `ReminderCard` for upcoming vs sent partitions.
 4. **Chatbot** – `ChatPanel` fetches messages via `listMessages`, sends prompts through `sendMessage`, and streams placeholder assistant responses.
